@@ -1,0 +1,48 @@
+name: Deploy zum Webspace (kayloehmann.de)
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-webspace
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: macstudio-wave1
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    steps:
+      - name: Quellstand auschecken
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Website bauen und prüfen
+        run: |
+          npm ci
+          npm run build
+          npm audit --audit-level=high
+
+      - name: rsync installieren
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends rsync
+
+      - name: Sichern, veröffentlichen und Live-Seite prüfen
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: bash .gitea/scripts/deploy-webspace.sh
