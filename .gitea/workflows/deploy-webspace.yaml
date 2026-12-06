@@ -17,7 +17,7 @@ jobs:
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: macstudio-wave1
     container:
-      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+      image: node:26-bookworm@sha256:9f86aa4ebc43c4d83c6c53ed61ec5b969a5204c6c59af9ff36a1d566b9b6218f
     steps:
       - name: Quellstand auschecken
         uses: actions/checkout@v6
